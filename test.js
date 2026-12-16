@@ -1,5 +1,5 @@
 const test = require("tape");
-const { Provable, HashChain, HashSeries, utils } = require("./index");
+const { Provable, HashChain, HashSeries, SeedAnchor, utils } = require("./index");
 
 // Fixed vectors. These pin the byte stream, so any change here is a breaking
 // change for every outcome ever produced with this library.
@@ -299,4 +299,54 @@ test("hashchain", (t) => {
     t.throws(() => HashChain({ seed: 5, count: 3 }), /seed/);
     t.end();
   });
+});
+
+test("SeedAnchor", (t) => {
+  const serverSeed = base.serverSeed;
+  const externalResultHash = "0x" + "ab".repeat(32);
+  const commitment = SeedAnchor.commitServerSeed(serverSeed);
+  t.equal(commitment, "0x" + base.serverHash, "commitment matches sha256(utf8(serverSeed))");
+
+  const gameSeed = SeedAnchor.deriveAnchoredSeed(serverSeed, externalResultHash);
+  t.equal(gameSeed.length, 64, "derived game seed is 32-byte hex");
+  t.equal(
+    gameSeed,
+    SeedAnchor.deriveAnchoredSeed(serverSeed, externalResultHash.toUpperCase()),
+    "result hash is normalized to lowercase before HMAC"
+  );
+
+  const ok = SeedAnchor.verifyAnchoredSeed({
+    serverSeed,
+    externalResultHash,
+    expectedCommitment: commitment,
+    expectedGameSeed: gameSeed,
+  });
+  t.equal(ok.verified, true);
+  t.equal(ok.commitmentMatch, true);
+  t.equal(ok.gameSeedMatch, true);
+
+  const bad = SeedAnchor.verifyAnchoredSeed({
+    serverSeed: "wrong-seed",
+    externalResultHash,
+    expectedCommitment: commitment,
+    expectedGameSeed: gameSeed,
+  });
+  t.equal(bad.verified, false);
+  t.equal(bad.commitmentMatch, false);
+  t.equal(bad.gameSeedMatch, false);
+
+  const badEntropy = SeedAnchor.verifyAnchoredSeed({
+    serverSeed,
+    externalResultHash: "0x" + "cd".repeat(32),
+    expectedCommitment: commitment,
+    expectedGameSeed: gameSeed,
+  });
+  t.equal(badEntropy.verified, false);
+
+  const noChecks = SeedAnchor.verifyAnchoredSeed({ serverSeed, externalResultHash });
+  t.equal(noChecks.verified, false, "refuses vacuous verification when no expected value is passed");
+
+  t.throws(() => SeedAnchor.commitServerSeed(""), TypeError);
+  t.throws(() => SeedAnchor.deriveAnchoredSeed(serverSeed, "not-hex"), TypeError);
+  t.end();
 });

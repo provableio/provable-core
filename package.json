@@ -9,6 +9,7 @@
     "provable.js",
     "hashChain.js",
     "hashSeries.js",
+    "seedAnchor.js",
     "utils.js"
   ],
   "engines": {
