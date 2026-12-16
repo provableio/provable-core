@@ -55,8 +55,9 @@ function verifyAnchoredSeed({
       ? null
       : typeof expectedGameSeed === "string" &&
         gameSeed === expectedGameSeed.toLowerCase().replace(/^0x/, "");
+  const hasCheck = commitmentMatch !== null || gameSeedMatch !== null;
   return {
-    verified: (commitmentMatch ?? true) && (gameSeedMatch ?? true),
+    verified: hasCheck && (commitmentMatch ?? true) && (gameSeedMatch ?? true),
     commitment,
     gameSeed,
     commitmentMatch,

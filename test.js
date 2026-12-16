@@ -335,6 +335,17 @@ test("SeedAnchor", (t) => {
   t.equal(bad.commitmentMatch, false);
   t.equal(bad.gameSeedMatch, false);
 
+  const badEntropy = SeedAnchor.verifyAnchoredSeed({
+    serverSeed,
+    externalResultHash: "0x" + "cd".repeat(32),
+    expectedCommitment: commitment,
+    expectedGameSeed: gameSeed,
+  });
+  t.equal(badEntropy.verified, false);
+
+  const noChecks = SeedAnchor.verifyAnchoredSeed({ serverSeed, externalResultHash });
+  t.equal(noChecks.verified, false, "refuses vacuous verification when no expected value is passed");
+
   t.throws(() => SeedAnchor.commitServerSeed(""), TypeError);
   t.throws(() => SeedAnchor.deriveAnchoredSeed(serverSeed, "not-hex"), TypeError);
   t.end();
